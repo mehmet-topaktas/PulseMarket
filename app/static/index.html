@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>PulseMarket</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 960px; margin: 30px auto; padding: 20px; background: #0f172a; color: #e2e8f0; }
+        h1 { color: #38bdf8; }
+        .card { background: #1e293b; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+        input, select, button { padding: 10px; margin: 5px 5px 5px 0; border-radius: 6px; border: none; }
+        button { background: #38bdf8; color: #0f172a; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0ea5e9; }
+        button.danger { background: #f87171; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #334155; }
+        .tabs { margin-bottom: 15px; }
+        .tab { background: #334155; color: #e2e8f0; padding: 8px 16px; border-radius: 6px; margin-right: 8px; cursor: pointer; display: inline-block; }
+        .tab.active { background: #38bdf8; color: #0f172a; }
+        .hidden { display: none; }
+        .price { font-size: 1.6em; color: #4ade80; font-weight: bold; }
+        .toast { position: fixed; top: 20px; right: 20px; background: #22c55e; color: white; padding: 12px 20px; border-radius: 8px; display: none; z-index: 1000; }
+        .toast.error { background: #ef4444; }
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast"></div>
+    <h1>PulseMarket</h1>
+
+    <div class="card">
+        <h2>Fiyat & İndikatörler</h2>
+        <input id="check-symbol" placeholder="Sembol" value="BTCUSDT">
+        <button onclick="loadIndicators()">Getir</button>
+        <div id="indicator-result"></div>
+    </div>
+
+    <div class="card">
+        <h2>Yeni Alert</h2>
+        <input id="symbol" placeholder="Sembol" value="BTCUSDT">
+        <select id="market">
+            <option value="crypto">Crypto</option>
+            <option value="bist">BIST</option>
+            <option value="us">US</option>
+        </select>
+        <select id="condition">
+            <option value="above">Fiyat üstü</option>
+            <option value="below">Fiyat altı</option>
+            <option value="sma_above">SMA üstü</option>
+            <option value="sma_below">SMA altı</option>
+            <option value="ema_above">EMA üstü</option>
+            <option value="ema_below">EMA altı</option>
+            <option value="rsi_above">RSI üstü</option>
+            <option value="rsi_below">RSI altı</option>
+            <option value="pct_up">% Yükseliş</option>
+            <option value="pct_down">% Düşüş</option>
+            <option value="macd_cross_up">MACD yukarı kesişim</option>
+            <option value="macd_cross_down">MACD aşağı kesişim</option>
+        </select>
+        <input id="target" type="number" placeholder="Hedef" value="0">
+        <input id="message" placeholder="Mesaj">
+        <button onclick="createAlert()">Oluştur</button>
+    </div>
+
+    <div class="tabs">
+        <span class="tab active" onclick="showTab('active')">Aktif Alertler</span>
+        <span class="tab" onclick="showTab('history')">Geçmiş</span>
+    </div>
+
+    <div class="card" id="active-tab">
+        <button onclick="loadAlerts()">Yenile</button>
+        <table id="alerts-table">
+            <thead>
+                <tr><th>ID</th><th>Sembol</th><th>Koşul</th><th>Hedef</th><th>Mesaj</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div class="card hidden" id="history-tab">
+        <button onclick="loadHistory()">Yenile</button>
+        <table id="history-table">
+            <thead>
+                <tr><th>Sembol</th><th>Koşul</th><th>Hedef</th><th>Mesaj</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast' + (isError ? ' error' : '');
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.card').forEach(c => {
+                if (c.id && c.id.endsWith('-tab')) c.classList.add('hidden');
+            });
+            document.getElementById(tab + '-tab').classList.remove('hidden');
+            event.target.classList.add('active');
+            if (tab === 'active') loadAlerts();
+            if (tab === 'history') loadHistory();
+        }
+
+        async function loadIndicators() {
+            const symbol = document.getElementById('check-symbol').value;
+            try {
+                const res = await fetch(`/market/indicators/${symbol}`);
+                const data = await res.json();
+                document.getElementById('indicator-result').innerHTML = `
+                    <p class="price">${data.last_close?.toFixed(2) || '-'} </p>
+                    <p>SMA20: ${data.sma?.toFixed(2) || '-'} | EMA20: ${data.ema?.toFixed(2) || '-'}</p>
+                    <p>RSI14: ${data.rsi?.toFixed(2) || '-'} | MACD: ${data.macd?.macd?.toFixed(2) || '-'}</p>
+                `;
+            } catch (e) {
+                showToast('İndikatör alınamadı', true);
+            }
+        }
+
+        async function createAlert() {
+            const data = {
+                symbol: document.getElementById('symbol').value,
+                market: document.getElementById('market').value,
+                condition: document.getElementById('condition').value,
+                target_value: parseFloat(document.getElementById('target').value),
+                message: document.getElementById('message').value || null
+            };
+            const res = await fetch('/alerts/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (res.ok) {
+                showToast('Alert oluşturuldu');
+                loadAlerts();
+            } else {
+                showToast('Hata oluştu', true);
+            }
+        }
+
+        async function loadAlerts() {
+            const res = await fetch('/alerts/');
+            const alerts = await res.json();
+            const tbody = document.querySelector('#alerts-table tbody');
+            tbody.innerHTML = '';
+            alerts.forEach(a => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${a.id}</td>
+                    <td>${a.symbol}</td>
+                    <td>${a.condition}</td>
+                    <td>${a.target_value}</td>
+                    <td>${a.message || ''}</td>
+                    <td><button class="danger" onclick="deleteAlert(${a.id})">Sil</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function loadHistory() {
+            const res = await fetch('/alerts/history');
+            const histories = await res.json();
+            const tbody = document.querySelector('#history-table tbody');
+            tbody.innerHTML = '';
+            histories.forEach(h => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${h.symbol}</td>
+                    <td>${h.condition}</td>
+                    <td>${h.target_value}</td>
+                    <td>${h.message || ''}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function deleteAlert(id) {
+            const res = await fetch(`/alerts/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Silindi');
+                loadAlerts();
+            } else {
+                showToast('Silinemedi', true);
+            }
+        }
+
+        loadAlerts();
+        setInterval(loadAlerts, 30000);
+    </script>
+</body>
+</html>
