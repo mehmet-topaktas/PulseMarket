@@ -306,6 +306,22 @@ Configured via `.env` file (see `.env.example`):
 └── README.md
 ```
 
+## Official Desktop Client: PiyasaRadar
+
+**PulseMarket** serves as the core backend data gateway for **[PiyasaRadar](https://github.com/mehmet-topaktas/PiyasaRadar)**, a cross-market desktop technical analysis and scanner application built with **Python** and **PyQt5**.
+
+* **Real-Time Market Scanning:** Consumes PulseMarket's REST endpoints to monitor **BIST**, **US Equities**, and **Cryptocurrency** pairs.
+* **Technical Indicator Engine:** Computes and visualizes **SMA**, **RSI**, and **MACD** signals on top of cached OHLCV market data.
+* **End-to-End Architecture:** Demonstrates decoupled client-server communication between a FastAPI/Redis gateway and a native desktop UI.
+
+## Masaüstü İstemci Uygulaması: PiyasaRadar
+
+**PulseMarket**, **Python** ve **PyQt5** ile geliştirilen çoklu piyasa teknik analiz ve tarama uygulaması **[PiyasaRadar](https://github.com/mehmet-topaktas/PiyasaRadar)** için ana veri ağ geçidi (backend gateway) olarak çalışır.
+
+* **Çoklu Piyasa Taraması:** **BIST**, **ABD Borsaları** ve **Kripto** paritelerini izlemek için doğrudan PulseMarket REST uç noktalarını tüketir.
+* **Teknik İndikatör Analizi:** Redis önbellekli OHLCV verileri üzerinden **SMA**, **RSI** ve **MACD** sinyallerini hesaplayıp arayüzde görselleştirir.
+* **Uçtan Uca Mimari:** FastAPI/Redis tabanlı veri katmanı ile masaüstü istemci arasındaki ayrık (decoupled) mimariyi örnekler.
+
 ---
 
 ## License / Lisans
